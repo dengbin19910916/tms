@@ -45,7 +45,7 @@ spring:
       redirects: dont_follow
   cache:
     type: caffeine
-    cache-names: views, release_views
+    cache-names: sku_price
     caffeine:
       spec: maximumSize=1000,expireAfterWrite=60m,recordStats
   grpc:

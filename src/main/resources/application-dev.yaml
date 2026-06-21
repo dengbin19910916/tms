@@ -76,6 +76,7 @@ jobrunr:
 logging:
   level:
     io.xxx.cms.view.PublishViewJob: debug
+    io.xxx.tms.order: debug
 omni:
   gateway:
     url: http://localhost:8080

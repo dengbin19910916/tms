@@ -389,6 +389,7 @@
                 <artifactId>protobuf-maven-plugin</artifactId>
                 <configuration>
                     <outputDirectory>${project.basedir}/src/main/generated</outputDirectory>
+                    <failOnMissingSources>false</failOnMissingSources>
                 </configuration>
             </plugin>
             <plugin>
