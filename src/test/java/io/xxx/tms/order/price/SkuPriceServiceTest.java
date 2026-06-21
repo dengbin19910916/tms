@@ -17,6 +17,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.when;
 class SkuPriceServiceTest {
 
     @Mock SkuPriceMapper skuPriceMapper;
+    @Mock SkuPriceChangedProducer changedProducer;
 
     @InjectMocks SkuPriceService service;
 
@@ -122,5 +124,42 @@ class SkuPriceServiceTest {
         var r = service.getPricesBySkuIds(Set.of());
         assertThat(r).isEmpty();
         verify(skuPriceMapper, never()).selectList(any());
+    }
+
+    @Test
+    void changePrice_商品存在_更新DB并发事件() {
+        SkuPrice existing = new SkuPrice();
+        existing.setSkuId(1001L);
+        existing.setPrice(new BigDecimal("4999.00"));
+        existing.setStatus(1);
+        when(skuPriceMapper.selectById(1001L)).thenReturn(existing);
+
+        service.changePrice(1001L, new BigDecimal("3999.00"));
+
+        verify(skuPriceMapper, times(1)).update(any(), any());
+        verify(changedProducer, times(1)).send(eq(1001L), eq(new BigDecimal("3999.00")));
+    }
+
+    @Test
+    void changePrice_商品不存在_抛异常_不发事件() {
+        when(skuPriceMapper.selectById(9999L)).thenReturn(null);
+
+        assertThatThrownBy(() -> service.changePrice(9999L, new BigDecimal("1.00")))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("商品不存在 skuId=9999");
+
+        verify(skuPriceMapper, never()).update(any(), any());
+        verify(changedProducer, never()).send(any(), any());
+    }
+
+    @Test
+    void changePrice_价格为负_抛异常_不查DB不发事件() {
+        assertThatThrownBy(() -> service.changePrice(1001L, new BigDecimal("-1.00")))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("价格非法");
+
+        verify(skuPriceMapper, never()).selectById(any());
+        verify(skuPriceMapper, never()).update(any(), any());
+        verify(changedProducer, never()).send(any(), any());
     }
 }

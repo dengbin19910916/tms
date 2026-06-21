@@ -1,7 +1,7 @@
 package io.xxx.tms.order.price;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import io.xxx.tms.common.exception.BizException;
@@ -131,9 +131,9 @@ public class SkuPriceService {
             throw new BizException(ErrorCode.PARAM_INVALID, "商品不存在 skuId=" + skuId);
         }
         skuPriceMapper.update(null,
-                new LambdaUpdateWrapper<SkuPrice>()
-                        .eq(SkuPrice::getSkuId, skuId)
-                        .set(SkuPrice::getPrice, newPrice));
+                new UpdateWrapper<SkuPrice>()
+                        .eq("sku_id", skuId)
+                        .set("price", newPrice));
         log.info("商品价格变更落库 skuId={} oldPrice={} newPrice={}",
                 skuId, existing.getPrice(), newPrice);
         // 事务提交后广播；发送失败不影响 DB 已落库的价格，缓存最迟 TTL 后自然失效
